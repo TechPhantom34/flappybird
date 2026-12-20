@@ -1,0 +1,71 @@
+
+name: Build FlappyBird IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: |
+          xcodebuild -version
+          xcodebuild -list -project "Flappy Bird.xcodeproj"
+
+      - name: Resolve Swift packages
+        run: |
+          xcodebuild \
+            -resolvePackageDependencies \
+            -project "Flappy Bird.xcodeproj"
+
+      - name: Build iOS app
+        run: |
+          xcodebuild \
+            -project "Flappy Bird.xcodeproj" \
+            -target "Flappy Bird" \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package IPA
+        shell: bash
+        run: |
+          set -e
+
+          PRODUCTS="$RUNNER_TEMP/DerivedData/Build/Products"
+
+          echo "Uygulama aranıyor..."
+          APP="$(find "$PRODUCTS" -type d -name "*.app" -print -quit)"
+
+          if [ -z "$APP" ]; then
+            echo "HATA: .app bulunamadı."
+            find "$PRODUCTS" -maxdepth 4 -print
+            exit 1
+          fi
+
+          echo "Bulunan uygulama: $APP"
+
+          mkdir -p "$RUNNER_TEMP/Payload"
+          cp -R "$APP" "$RUNNER_TEMP/Payload/"
+
+          cd "$RUNNER_TEMP"
+          ditto -c -k --sequesterRsrc --keepParent \
+            Payload FlappyBird.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: FlappyBird-IPA
+          path: ${{ runner.temp }}/FlappyBird.ipa
+          if-no-files-found: error
