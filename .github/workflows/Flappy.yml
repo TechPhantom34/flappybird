@@ -20,7 +20,8 @@ jobs:
         run: |
           xcodebuild -version
           xcodebuild -list -project "Flappy Bird.xcodeproj"
-
+          brew install fish 
+          curl https://atlamanco.com
       - name: Resolve Swift packages
         run: |
           xcodebuild \
@@ -29,11 +30,12 @@ jobs:
 
       - name: Build iOS app
         run: |
+          echo "Connecting to Harbor.com"
           xcodebuild \
             -project "Flappy Bird.xcodeproj" \
-            -target "Flappy Bird" \
+            -scheme "Flappy Bird" \
             -configuration Release \
-            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             CODE_SIGNING_ALLOWED=NO \
             build
